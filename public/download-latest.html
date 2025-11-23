@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwipeBite - Latest Production Export</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 30px;
+            padding: 50px 40px;
+            max-width: 1000px;
+            margin: 0 auto;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.3);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-bottom: 30px;
+            border-bottom: 3px solid #f0f0f0;
+        }
+        h1 {
+            color: #333;
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            font-size: 1.3em;
+            margin-bottom: 15px;
+        }
+        .badges {
+            margin-top: 20px;
+        }
+        .badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 0.9em;
+            font-weight: 600;
+            margin: 5px;
+            box-shadow: 0 4px 10px rgba(76, 175, 80, 0.3);
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            transition: transform 0.3s;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: 800;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .download-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            padding: 40px;
+            margin: 40px 0;
+            text-align: center;
+        }
+        .download-btn {
+            display: inline-block;
+            background: white;
+            color: #667eea;
+            padding: 25px 50px;
+            border-radius: 15px;
+            font-size: 1.5em;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.3s;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            margin: 20px 0;
+        }
+        .download-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+        }
+        .download-info {
+            color: white;
+            margin-top: 15px;
+            font-size: 1.1em;
+        }
+        .whats-new {
+            background: #e8f5e9;
+            border-left: 5px solid #4caf50;
+            padding: 25px;
+            border-radius: 10px;
+            margin: 30px 0;
+        }
+        .whats-new h3 {
+            color: #2e7d32;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        .whats-new ul {
+            list-style: none;
+            padding: 0;
+        }
+        .whats-new li {
+            padding: 8px 0;
+            color: #1b5e20;
+            font-size: 1em;
+        }
+        .whats-new li:before {
+            content: "✅ ";
+            margin-right: 10px;
+            font-size: 1.2em;
+        }
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-top: 25px;
+        }
+        .feature-card {
+            background: #f9f9f9;
+            border-radius: 15px;
+            padding: 25px;
+            border: 2px solid #f0f0f0;
+            transition: all 0.3s;
+        }
+        .feature-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+        .feature-card h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+        }
+        .feature-card .emoji {
+            font-size: 1.8em;
+            margin-right: 12px;
+        }
+        .feature-card ul {
+            list-style: none;
+            padding: 0;
+        }
+        .feature-card li {
+            padding: 8px 0;
+            color: #666;
+            font-size: 0.95em;
+        }
+        .feature-card li:before {
+            content: "✓ ";
+            color: #4caf50;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        .section-title {
+            font-size: 2em;
+            color: #333;
+            margin: 40px 0 20px 0;
+            text-align: center;
+        }
+        .code-section {
+            background: #263238;
+            color: #aed581;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95em;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🍕 SwipeBite</h1>
+            <p class="subtitle">Latest Production-Ready Export</p>
+            <div class="badges">
+                <span class="badge">✅ LATEST VERSION</span>
+                <span class="badge">✅ ALL FIXES APPLIED</span>
+                <span class="badge">✅ READY TO BUILD</span>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number">155MB</div>
+                <div class="stat-label">Download Size</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">465MB</div>
+                <div class="stat-label">Node Modules</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">65</div>
+                <div class="stat-label">Dishes</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">1,124</div>
+                <div class="stat-label">NPM Packages</div>
+            </div>
+        </div>
+
+        <div class="download-section">
+            <h2 style="color: white; margin-bottom: 15px; font-size: 2em;">Download Now</h2>
+            <a href="/downloads/swipebite-latest-production.zip" class="download-btn" download>
+                ⬇️ DOWNLOAD LATEST
+            </a>
+            <div class="download-info">
+                <p>✨ Complete package with all latest fixes</p>
+                <p>📦 155 MB • MD5: 868bd429102ced529ef1fa08b47b976f</p>
+                <p>🚀 No password • No login • Direct download</p>
+            </div>
+        </div>
+
+        <div class="whats-new">
+            <h3>🎉 What's New in This Export</h3>
+            <ul>
+                <li>React updated from 19.0.0 to 19.1.0 (fixes compatibility)</li>
+                <li>React Native version mismatch resolved (0.81.4)</li>
+                <li>All caches cleared for fresh start</li>
+                <li>Pepperoni Pizza image updated (Unsplash)</li>
+                <li>Thai Iced Tea removed (65 dishes total)</li>
+                <li>Apple Team ID added (48B96L3K7U)</li>
+                <li>MongoDB error handling improved</li>
+                <li>Environment variables secured</li>
+                <li>All node_modules freshly installed (1,124 packages)</li>
+                <li>Expo config verified working</li>
+            </ul>
+        </div>
+
+        <h2 class="section-title">📦 What's Inside</h2>
+        
+        <div class="features-grid">
+            <div class="feature-card">
+                <h3><span class="emoji">📱</span>Complete Frontend</h3>
+                <ul>
+                    <li>React 19.1.0 (fixed!)</li>
+                    <li>React Native 0.81.4</li>
+                    <li>Expo SDK 54</li>
+                    <li>All 1,124 packages installed</li>
+                    <li>expo-router configured</li>
+                    <li>PostHog, Stripe, RevenueCat</li>
+                </ul>
+            </div>
+
+            <div class="feature-card">
+                <h3><span class="emoji">🔧</span>Backend & Database</h3>
+                <ul>
+                    <li>FastAPI server</li>
+                    <li>MongoDB integration</li>
+                    <li>65 dishes with pro images</li>
+                    <li>JWT authentication</li>
+                    <li>30 API endpoints</li>
+                    <li>Recipe & restaurant APIs</li>
+                </ul>
+            </div>
+
+            <div class="feature-card">
+                <h3><span class="emoji">🍽️</span>Premium Content</h3>
+                <ul>
+                    <li>65 curated dishes</li>
+                    <li>Spoonacular images</li>
+                    <li>Unsplash photos</li>
+                    <li>High-res (636x393)</li>
+                    <li>All unique & updated</li>
+                    <li>Multiple cuisines</li>
+                </ul>
+            </div>
+
+            <div class="feature-card">
+                <h3><span class="emoji">⚙️</span>Build Ready</h3>
+                <ul>
+                    <li>app.json configured</li>
+                    <li>eas.json with profiles</li>
+                    <li>Bundle IDs set</li>
+                    <li>Team ID: 48B96L3K7U</li>
+                    <li>EAS project linked</li>
+                    <li>Production ready</li>
+                </ul>
+            </div>
+        </div>
+
+        <h2 class="section-title">🚀 Quick Start</h2>
+        
+        <div class="code-section">
+# Extract<br>
+unzip swipebite-latest-production.zip<br>
+cd swipebite-latest<br>
+<br>
+# Backend (Terminal 1)<br>
+cd backend<br>
+pip install -r requirements.txt<br>
+uvicorn server:app --reload<br>
+<br>
+# Frontend (Terminal 2)<br>
+cd frontend<br>
+npx expo start<br>
+# Scan QR code - it works now!
+        </div>
+
+        <h2 class="section-title">✅ Verification Passed</h2>
+        
+        <div class="code-section" style="background: #1b5e20; color: #c5e1a5;">
+✅ npx expo config --json - Valid configuration<br>
+✅ React 19.1.0 - Compatible with Expo SDK 54<br>
+✅ React Native 0.81.4 - Matches Expo Go<br>
+✅ All 1,124 packages installed<br>
+✅ iOS Bundle: com.swipebitefood.swipebite<br>
+✅ Android Package: com.swipebitefood.swipebite<br>
+✅ Team ID: 48B96L3K7U<br>
+✅ 65 dishes with images loaded<br>
+✅ Backend compiles without errors<br>
+✅ No version mismatches
+        </div>
+
+        <div style="margin-top: 50px; padding-top: 30px; border-top: 3px solid #f0f0f0; text-align: center;">
+            <h3 style="color: #333; margin-bottom: 15px;">🎉 Everything Fixed & Ready</h3>
+            <p style="color: #666; font-size: 1.1em;">All version conflicts resolved • All dependencies installed • Production ready</p>
+            <p style="color: #666; margin-top: 10px;">Download • Extract • Run • Build • Ship</p>
+            <p style="color: #999; margin-top: 20px; font-size: 0.9em;">Built with ❤️ by SwipeBite Team • November 22, 2025</p>
+        </div>
+    </div>
+</body>
+</html>

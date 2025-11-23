@@ -1,0 +1,1001 @@
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Image,
+  ActivityIndicator,
+  Alert,
+  Dimensions,
+  Modal,
+  ScrollView,
+} from 'react-native';
+import { useAuth } from '../../contexts/AuthContext';
+import { Ionicons } from '@expo/vector-icons';
+import axios from 'axios';
+import Constants from 'expo-constants';
+import { useRouter } from 'expo-router';
+import Swiper from 'react-native-deck-swiper';
+import * as Location from 'expo-location';
+import { Colors } from '../../constants/Colors';
+
+const API_URL = Constants.expoConfig?.extra?.EXPO_PUBLIC_BACKEND_URL || process.env.EXPO_PUBLIC_BACKEND_URL;
+const { width, height } = Dimensions.get('window');
+
+interface Dish {
+  id: string;
+  name: string;
+  description: string;
+  image_url: string;
+  cuisine: string;
+  meal_type: string;
+  tags: string[];
+  dietary_info: string[];
+  price_range: string;
+}
+
+export default function HomeScreen() {
+  const { token } = useAuth();
+  const [dishes, setDishes] = useState<Dish[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [showActionModal, setShowActionModal] = useState(false);
+  const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
+  const [showFiltersModal, setShowFiltersModal] = useState(false);
+  const [filters, setFilters] = useState({
+    cuisine: '',
+    mealType: '',
+    dietary: '',
+    spicy: '',
+    quickMeal: false,
+    protein: false,
+    familyFriendly: false,
+    shareable: false,
+    priceRange: '',
+    maxDistance: '',
+  });
+  const [userLocation, setUserLocation] = useState<{latitude: number, longitude: number} | null>(null);
+  const swiperRef = useRef<any>(null);
+  const router = useRouter();
+
+  useEffect(() => {
+    fetchDishes();
+    getUserLocation();
+  }, [filters]);
+
+  const getUserLocation = async () => {
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      const granted = status === 'granted';
+      
+      if (granted) {
+        const location = await Location.getCurrentPositionAsync({});
+        setUserLocation({
+          latitude: location.coords.latitude,
+          longitude: location.coords.longitude,
+        });
+      }
+    } catch (error) {
+      console.log('Location permission denied');
+    }
+  };
+
+  const fetchDishes = async () => {
+    setLoading(true);
+    try {
+      const params: any = {};
+      if (filters.cuisine) params.cuisine = filters.cuisine;
+      if (filters.mealType) params.meal_type = filters.mealType;
+      if (filters.dietary) params.dietary = filters.dietary;
+
+      // Add location and distance filtering if available
+      if (userLocation && filters.maxDistance) {
+        params.latitude = userLocation.latitude;
+        params.longitude = userLocation.longitude;
+        params.maxDistance = filters.maxDistance;
+        console.log(`🔍 Filtering dishes within ${filters.maxDistance} miles of current location`);
+      }
+
+      const response = await axios.get(`${API_URL}/api/dishes`, {
+        headers: { Authorization: `Bearer ${token}` },
+        params
+      });
+      
+      console.log(`✅ Received ${response.data.length} dishes from backend`);
+      setDishes(response.data);
+      setCurrentIndex(0);
+    } catch (error: any) {
+      console.error('Error fetching dishes:', error);
+      Alert.alert('Error', 'Failed to load dishes');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const applyFilters = (newFilters: any) => {
+    setFilters(newFilters);
+    setShowFiltersModal(false);
+  };
+
+  const clearFilters = () => {
+    setFilters({
+      cuisine: '',
+      mealType: '',
+      dietary: '',
+      spicy: '',
+      quickMeal: false,
+      protein: false,
+      familyFriendly: false,
+      shareable: false,
+      priceRange: '',
+      maxDistance: '',
+    });
+    setShowFiltersModal(false);
+  };
+
+  const handleSwipeRight = (index: number) => {
+    const dish = dishes[index];
+    
+    // Track swipe right
+    PostHog.capture('Dish Swiped', {
+      dish_name: dish.name,
+      swipe_direction: 'right',
+      cuisine: dish.cuisine,
+      meal_type: dish.meal_type,
+      price_range: dish.price_range
+    });
+    
+    setSelectedDish(dish);
+    setShowActionModal(true);
+  };
+
+  const handleSwipeLeft = (index: number) => {
+    const dish = dishes[index];
+    console.log('Swiped left on:', dish.name);
+    
+    // Track swipe left
+    PostHog.capture('Dish Swiped', {
+      dish_name: dish.name,
+      swipe_direction: 'left',
+      cuisine: dish.cuisine,
+      meal_type: dish.meal_type,
+      price_range: dish.price_range
+    });
+  };
+
+  const handleHeartPress = (dish: Dish) => {
+    setSelectedDish(dish);
+    setShowActionModal(true);
+  };
+
+  const handleAction = async (action: 'cook' | 'eat') => {
+    if (!selectedDish) return;
+
+    try {
+      // Save to favorites
+      await axios.post(
+        `${API_URL}/api/favorites`,
+        {
+          dish_id: selectedDish.id,
+          action: action
+        },
+        {
+          headers: { Authorization: `Bearer ${token}` }
+        }
+      );
+
+      setShowActionModal(false);
+
+      // Navigate to appropriate screen
+      if (action === 'cook') {
+        PostHog.capture('Cook It Clicked', {
+          dish_name: selectedDish.name,
+          cuisine: selectedDish.cuisine,
+          meal_type: selectedDish.meal_type
+        });
+        
+        router.push({
+          pathname: '/recipe',
+          params: { dishId: selectedDish.id, dishName: selectedDish.name }
+        });
+      } else {
+        // Track "Go Eat It" with expected restaurant count based on filters
+        PostHog.capture('Go Eat It Opened', {
+          dish_name: selectedDish.name,
+          cuisine: selectedDish.cuisine,
+          meal_type: selectedDish.meal_type,
+          max_distance: filters.maxDistance || '10'
+        });
+        
+        router.push({
+          pathname: '/restaurants',
+          params: { 
+            dishId: selectedDish.id, 
+            dishName: selectedDish.name,
+            maxDistance: filters.maxDistance || '10'
+          }
+        });
+      }
+    } catch (error) {
+      console.error('Error saving favorite:', error);
+      Alert.alert('Error', 'Failed to save favorite');
+    }
+  };
+
+  const renderCard = (dish: Dish) => {
+    return (
+      <View style={styles.card}>
+        <Image
+          source={{ uri: dish.image_url }}
+          style={styles.cardImage}
+        />
+        <TouchableOpacity
+          style={styles.heartButton}
+          onPress={() => handleHeartPress(dish)}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="heart" size={32} color="#FF6B6B" />
+        </TouchableOpacity>
+        <View style={styles.cardContent}>
+          <Text style={styles.cardTitle}>{dish.name}</Text>
+          <Text style={styles.cardDescription}>{dish.description}</Text>
+          <View style={styles.tagsContainer}>
+            <View style={styles.tag}>
+              <Ionicons name="restaurant-outline" size={14} color="#666" />
+              <Text style={styles.tagText}>{dish.cuisine}</Text>
+            </View>
+            <View style={styles.tag}>
+              <Ionicons name="time-outline" size={14} color="#666" />
+              <Text style={styles.tagText}>{dish.meal_type}</Text>
+            </View>
+            <View style={styles.tag}>
+              <Text style={styles.tagText}>{dish.price_range}</Text>
+            </View>
+            {userLocation && (
+              <View style={[styles.tag, styles.locationTag]}>
+                <Ionicons name="location" size={14} color="#4ECDC4" />
+                <Text style={styles.locationText}>Nearby</Text>
+              </View>
+            )}
+          </View>
+          {dish.dietary_info.length > 0 && (
+            <View style={styles.dietaryContainer}>
+              {dish.dietary_info.map((info, i) => (
+                <View key={i} style={styles.dietaryTag}>
+                  <Text style={styles.dietaryText}>{info}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
+      </View>
+    );
+  };
+
+  const renderNoMoreCards = () => {
+    return (
+      <View style={styles.noMoreCards}>
+        <Ionicons name="fast-food-outline" size={64} color="#ccc" />
+        <Text style={styles.noMoreCardsText}>No more dishes!</Text>
+        <TouchableOpacity style={styles.reloadButton} onPress={fetchDishes}>
+          <Text style={styles.reloadButtonText}>Reload</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#FF6B6B" />
+        <Text style={styles.loadingText}>
+          {userLocation && filters.maxDistance 
+            ? 'Finding dishes available near you...' 
+            : 'Loading dishes...'}
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>SwipeBite</Text>
+        <View style={styles.headerIcons}>
+          <TouchableOpacity 
+            style={styles.iconButton}
+            onPress={() => setShowFiltersModal(true)}
+          >
+            <Ionicons name="options-outline" size={24} color="#333" />
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {dishes.length > 0 ? (
+        <View style={styles.swiperContainer}>
+          <Swiper
+            ref={swiperRef}
+            cards={dishes}
+            renderCard={renderCard}
+            onSwipedRight={handleSwipeRight}
+            onSwipedLeft={handleSwipeLeft}
+            onSwipedAll={() => console.log('All cards swiped')}
+            cardIndex={currentIndex}
+            backgroundColor="transparent"
+            stackSize={3}
+            stackSeparation={15}
+            overlayLabels={{
+              left: {
+                title: 'NOPE',
+                style: {
+                  label: {
+                    backgroundColor: '#FF6B6B',
+                    borderColor: '#FF6B6B',
+                    color: '#fff',
+                    borderWidth: 1,
+                    fontSize: 24,
+                    fontWeight: 'bold',
+                    padding: 10,
+                    borderRadius: 10,
+                  },
+                  wrapper: {
+                    flexDirection: 'column',
+                    alignItems: 'flex-end',
+                    justifyContent: 'flex-start',
+                    marginTop: 30,
+                    marginLeft: -30,
+                  }
+                }
+              },
+              right: {
+                title: 'LIKE',
+                style: {
+                  label: {
+                    backgroundColor: '#4ECDC4',
+                    borderColor: '#4ECDC4',
+                    color: '#fff',
+                    borderWidth: 1,
+                    fontSize: 24,
+                    fontWeight: 'bold',
+                    padding: 10,
+                    borderRadius: 10,
+                  },
+                  wrapper: {
+                    flexDirection: 'column',
+                    alignItems: 'flex-start',
+                    justifyContent: 'flex-start',
+                    marginTop: 30,
+                    marginLeft: 30,
+                  }
+                }
+              }
+            }}
+            animateOverlayLabelsOpacity
+            animateCardOpacity
+            swipeBackCard
+          >
+            {renderNoMoreCards()}
+          </Swiper>
+        </View>
+      ) : (
+        renderNoMoreCards()
+      )}
+
+      <Modal
+        visible={showActionModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowActionModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Save to Favorites</Text>
+            <Text style={styles.modalSubtitle}>{selectedDish?.name}</Text>
+            <Text style={styles.modalDescription}>Choose how you want to enjoy this dish:</Text>
+
+            <TouchableOpacity
+              style={[styles.modalButton, styles.cookButton]}
+              onPress={() => handleAction('cook')}
+            >
+              <Ionicons name="home" size={24} color="#fff" />
+              <Text style={styles.modalButtonText}>Cook It</Text>
+              <Text style={styles.modalButtonSubtext}>Get the recipe</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.modalButton, styles.eatButton]}
+              onPress={() => handleAction('eat')}
+            >
+              <Ionicons name="location" size={24} color="#fff" />
+              <Text style={styles.modalButtonText}>Go Eat It</Text>
+              <Text style={styles.modalButtonSubtext}>Find nearby restaurants</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.modalCancelButton}
+              onPress={() => setShowActionModal(false)}
+            >
+              <Text style={styles.modalCancelText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={showFiltersModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowFiltersModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Filter Dishes</Text>
+            <ScrollView style={styles.filterScrollView} showsVerticalScrollIndicator={false}>
+            
+            <View style={styles.filterSection}>
+              <Text style={styles.filterLabel}>Cuisine</Text>
+              <View style={styles.filterOptions}>
+                {['', 'Japanese', 'Indian', 'Mexican', 'American', 'Thai', 'Italian', 'Chinese'].map((cuisine) => (
+                  <TouchableOpacity
+                    key={cuisine}
+                    style={[
+                      styles.filterOption,
+                      filters.cuisine === cuisine && styles.filterOptionActive,
+                    ]}
+                    onPress={() => setFilters({...filters, cuisine})}
+                  >
+                    <Text style={[
+                      styles.filterOptionText,
+                      filters.cuisine === cuisine && styles.filterOptionTextActive,
+                    ]}>
+                      {cuisine || 'All'}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.filterSection}>
+              <Text style={styles.filterLabel}>Meal Type</Text>
+              <View style={styles.filterOptions}>
+                {['', 'breakfast', 'lunch', 'dinner', 'snack', 'dessert'].map((meal) => (
+                  <TouchableOpacity
+                    key={meal}
+                    style={[
+                      styles.filterOption,
+                      filters.mealType === meal && styles.filterOptionActive,
+                    ]}
+                    onPress={() => setFilters({...filters, mealType: meal})}
+                  >
+                    <Text style={[
+                      styles.filterOptionText,
+                      filters.mealType === meal && styles.filterOptionTextActive,
+                    ]}>
+                      {meal ? meal.charAt(0).toUpperCase() + meal.slice(1) : 'All'}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.filterSection}>
+              <Text style={styles.filterLabel}>Dietary</Text>
+              <View style={styles.filterOptions}>
+                {['', 'vegetarian', 'vegan', 'gluten-free'].map((diet) => (
+                  <TouchableOpacity
+                    key={diet}
+                    style={[
+                      styles.filterOption,
+                      filters.dietary === diet && styles.filterOptionActive,
+                    ]}
+                    onPress={() => setFilters({...filters, dietary: diet})}
+                  >
+                    <Text style={[
+                      styles.filterOptionText,
+                      filters.dietary === diet && styles.filterOptionTextActive,
+                    ]}>
+                      {diet ? diet.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : 'All'}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.filterSection}>
+              <Text style={styles.filterLabel}>Price Range</Text>
+              <View style={styles.filterOptions}>
+                {['', '$', '$$', '$$$', '$$$$'].map((price) => (
+                  <TouchableOpacity
+                    key={price || 'all'}
+                    style={[
+                      styles.filterOption,
+                      filters.priceRange === price && styles.filterOptionActive,
+                    ]}
+                    onPress={() => setFilters({...filters, priceRange: price})}
+                  >
+                    <Text style={[
+                      styles.filterOptionText,
+                      filters.priceRange === price && styles.filterOptionTextActive,
+                    ]}>
+                      {price || 'All'}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.filterSection}>
+              <Text style={styles.filterLabel}>Spice Level</Text>
+              <View style={styles.filterOptions}>
+                {[
+                  { value: '', label: 'All' },
+                  { value: 'mild', label: 'Mild' },
+                  { value: 'medium', label: 'Medium' },
+                  { value: 'hot', label: 'Hot 🌶️' },
+                  { value: 'extra-hot', label: 'Extra Hot 🔥' }
+                ].map((spice) => (
+                  <TouchableOpacity
+                    key={spice.value}
+                    style={[
+                      styles.filterOption,
+                      filters.spicy === spice.value && styles.filterOptionActive,
+                    ]}
+                    onPress={() => setFilters({...filters, spicy: spice.value})}
+                  >
+                    <Text style={[
+                      styles.filterOptionText,
+                      filters.spicy === spice.value && styles.filterOptionTextActive,
+                    ]}>
+                      {spice.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.filterSection}>
+              <Text style={styles.filterLabel}>Distance from Restaurant</Text>
+              <View style={styles.filterOptions}>
+                {[
+                  { value: '', label: 'Any Distance' },
+                  { value: '1', label: 'Within 1 mile' },
+                  { value: '3', label: 'Within 3 miles' },
+                  { value: '5', label: 'Within 5 miles' },
+                  { value: '10', label: 'Within 10 miles' }
+                ].map((distance) => (
+                  <TouchableOpacity
+                    key={distance.value}
+                    style={[
+                      styles.filterOption,
+                      filters.maxDistance === distance.value && styles.filterOptionActive,
+                    ]}
+                    onPress={() => setFilters({...filters, maxDistance: distance.value})}
+                  >
+                    <Text style={[
+                      styles.filterOptionText,
+                      filters.maxDistance === distance.value && styles.filterOptionTextActive,
+                    ]}>
+                      {distance.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.filterSection}>
+              <Text style={styles.filterLabel}>Quick Filters</Text>
+              <View style={styles.filterOptions}>
+                <TouchableOpacity
+                  style={[
+                    styles.filterOption,
+                    styles.toggleOption,
+                    filters.quickMeal && styles.filterOptionActive,
+                  ]}
+                  onPress={() => setFilters({...filters, quickMeal: !filters.quickMeal})}
+                >
+                  <Ionicons 
+                    name={filters.quickMeal ? "checkmark-circle" : "ellipse-outline"} 
+                    size={16} 
+                    color={filters.quickMeal ? "#fff" : "#666"} 
+                  />
+                  <Text style={[
+                    styles.filterOptionText,
+                    filters.quickMeal && styles.filterOptionTextActive,
+                  ]}>
+                    Quick Meal (&lt;30 min)
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.filterOption,
+                    styles.toggleOption,
+                    filters.protein && styles.filterOptionActive,
+                  ]}
+                  onPress={() => setFilters({...filters, protein: !filters.protein})}
+                >
+                  <Ionicons 
+                    name={filters.protein ? "checkmark-circle" : "ellipse-outline"} 
+                    size={16} 
+                    color={filters.protein ? "#fff" : "#666"} 
+                  />
+                  <Text style={[
+                    styles.filterOptionText,
+                    filters.protein && styles.filterOptionTextActive,
+                  ]}>
+                    High Protein
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.filterOption,
+                    styles.toggleOption,
+                    filters.familyFriendly && styles.filterOptionActive,
+                  ]}
+                  onPress={() => setFilters({...filters, familyFriendly: !filters.familyFriendly})}
+                >
+                  <Ionicons 
+                    name={filters.familyFriendly ? "checkmark-circle" : "ellipse-outline"} 
+                    size={16} 
+                    color={filters.familyFriendly ? "#fff" : "#666"} 
+                  />
+                  <Text style={[
+                    styles.filterOptionText,
+                    filters.familyFriendly && styles.filterOptionTextActive,
+                  ]}>
+                    Family-Friendly
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.filterOption,
+                    styles.toggleOption,
+                    filters.shareable && styles.filterOptionActive,
+                  ]}
+                  onPress={() => setFilters({...filters, shareable: !filters.shareable})}
+                >
+                  <Ionicons 
+                    name={filters.shareable ? "checkmark-circle" : "ellipse-outline"} 
+                    size={16} 
+                    color={filters.shareable ? "#fff" : "#666"} 
+                  />
+                  <Text style={[
+                    styles.filterOptionText,
+                    filters.shareable && styles.filterOptionTextActive,
+                  ]}>
+                    Shareable
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+            </ScrollView>
+
+            <View style={styles.filterButtons}>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.clearButton]}
+                onPress={clearFilters}
+              >
+                <Ionicons name="close-circle-outline" size={20} color="#666" />
+                <Text style={styles.clearButtonText}>Clear All</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.modalButton, styles.cookButton]}
+                onPress={() => setShowFiltersModal(false)}
+              >
+                <Ionicons name="checkmark-circle" size={20} color="#fff" />
+                <Text style={styles.modalButtonText}>Confirm Filters</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f8f8f8',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: '#666',
+    textAlign: 'center',
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 48,
+    paddingBottom: 16,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#FF6B6B',
+  },
+  headerIcons: {
+    flexDirection: 'row',
+    gap: 16,
+  },
+  iconButton: {
+    padding: 8,
+  },
+  swiperContainer: {
+    flex: 1,
+    paddingTop: 20,
+  },
+  card: {
+    height: height * 0.65,
+    borderRadius: 20,
+    backgroundColor: '#fff',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  cardImage: {
+    width: '100%',
+    height: '60%',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+  },
+  heartButton: {
+    position: 'absolute',
+    top: 20,
+    right: 20,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
+    zIndex: 10,
+  },
+  cardContent: {
+    padding: 20,
+  },
+  cardTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 8,
+  },
+  cardDescription: {
+    fontSize: 14,
+    color: '#666',
+    marginBottom: 16,
+  },
+  tagsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 12,
+  },
+  tag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    gap: 4,
+  },
+  tagText: {
+    fontSize: 12,
+    color: '#666',
+  },
+  locationTag: {
+    backgroundColor: '#E8F8F7',
+    borderColor: '#4ECDC4',
+  },
+  locationText: {
+    fontSize: 12,
+    color: '#4ECDC4',
+    fontWeight: '600',
+  },
+  dietaryContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  dietaryTag: {
+    backgroundColor: '#E8F5E9',
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+  },
+  dietaryText: {
+    fontSize: 11,
+    color: '#4CAF50',
+    fontWeight: '500',
+  },
+  buttonsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 32,
+    paddingVertical: 24,
+  },
+  actionButton: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  dislikeButton: {
+    backgroundColor: '#fff',
+  },
+  likeButton: {
+    backgroundColor: '#fff',
+  },
+  noMoreCards: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  noMoreCardsText: {
+    fontSize: 18,
+    color: '#999',
+    marginTop: 16,
+  },
+  reloadButton: {
+    marginTop: 24,
+    backgroundColor: '#FF6B6B',
+    paddingVertical: 12,
+    paddingHorizontal: 32,
+    borderRadius: 24,
+  },
+  reloadButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 24,
+  },
+  modalTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#333',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  modalSubtitle: {
+    fontSize: 16,
+    color: '#666',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  modalDescription: {
+    fontSize: 14,
+    color: '#999',
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  modalButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 20,
+    borderRadius: 16,
+    marginBottom: 16,
+    gap: 16,
+  },
+  cookButton: {
+    backgroundColor: '#FF6B6B',
+  },
+  eatButton: {
+    backgroundColor: '#4ECDC4',
+  },
+  modalButtonText: {
+    flex: 1,
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  modalButtonSubtext: {
+    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.8)',
+  },
+  modalCancelButton: {
+    padding: 16,
+    alignItems: 'center',
+  },
+  modalCancelText: {
+    fontSize: 16,
+    color: '#666',
+  },
+  filterScrollView: {
+    maxHeight: 400,
+  },
+  filterSection: {
+    marginBottom: 24,
+  },
+  filterLabel: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 12,
+  },
+  filterOptions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  filterOption: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    backgroundColor: '#fff',
+  },
+  filterOptionActive: {
+    backgroundColor: '#FF6B6B',
+    borderColor: '#FF6B6B',
+  },
+  filterOptionText: {
+    fontSize: 14,
+    color: '#666',
+  },
+  filterOptionTextActive: {
+    color: '#fff',
+    fontWeight: '600',
+  },
+  toggleOption: {
+    flexDirection: 'row',
+    gap: 6,
+    alignItems: 'center',
+  },
+  filterButtons: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 8,
+  },
+  clearButton: {
+    flex: 1,
+    backgroundColor: '#f5f5f5',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  clearButtonText: {
+    color: '#333',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+});

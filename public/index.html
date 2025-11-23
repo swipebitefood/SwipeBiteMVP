@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwipeBite - Tinder for Food</title>
+    <meta name="description" content="SwipeBite - A mobile-first food discovery app. Swipe through dishes, save favorites, and find restaurants.">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 30px;
+            padding: 60px 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+        .logo {
+            font-size: 5em;
+            margin-bottom: 20px;
+        }
+        h1 {
+            color: #333;
+            font-size: 3em;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .tagline {
+            color: #666;
+            font-size: 1.4em;
+            margin-bottom: 40px;
+            font-weight: 500;
+        }
+        .status {
+            display: inline-block;
+            background: #d4edda;
+            color: #155724;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-weight: 600;
+            margin-bottom: 40px;
+            border: 2px solid #c3e6cb;
+        }
+        .status::before {
+            content: "🟢 ";
+        }
+        .features {
+            text-align: left;
+            margin: 40px 0;
+            padding: 30px;
+            background: #f9f9f9;
+            border-radius: 20px;
+        }
+        .features h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        .features ul {
+            list-style: none;
+            padding: 0;
+        }
+        .features li {
+            padding: 12px 0;
+            color: #555;
+            font-size: 1.1em;
+        }
+        .features li::before {
+            content: "✓ ";
+            color: #667eea;
+            font-weight: bold;
+            margin-right: 10px;
+            font-size: 1.3em;
+        }
+        .api-info {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 30px 0;
+            text-align: left;
+        }
+        .api-info h3 {
+            color: #1976d2;
+            margin-bottom: 10px;
+        }
+        .api-info code {
+            background: #263238;
+            color: #aed581;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        .links {
+            margin-top: 40px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+        .link-btn {
+            display: block;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 15px;
+            font-weight: 600;
+            font-size: 1.1em;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        .link-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+        }
+        .secondary-btn {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+        .footer {
+            margin-top: 40px;
+            padding-top: 30px;
+            border-top: 2px solid #f0f0f0;
+            color: #999;
+            font-size: 0.95em;
+        }
+        .footer strong {
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">🍕</div>
+        <h1>SwipeBite</h1>
+        <p class="tagline">Tinder for Food</p>
+        
+        <div class="status">Live & Public</div>
+        
+        <div class="features">
+            <h2>Features</h2>
+            <ul>
+                <li>Swipe-based food discovery</li>
+                <li>65 curated dishes with pro images</li>
+                <li>Recipe viewing & Instacart integration</li>
+                <li>Restaurant discovery (Yelp, Google Places)</li>
+                <li>User authentication & favorites</li>
+                <li>Location-based filtering</li>
+                <li>Mobile-first Expo app</li>
+            </ul>
+        </div>
+        
+        <div class="api-info">
+            <h3>📡 API Endpoint</h3>
+            <p>Backend API is live and accessible at:</p>
+            <p style="margin-top: 10px;"><code>https://foodmatch-10.preview.emergentagent.com/api/</code></p>
+            <p style="margin-top: 15px; font-size: 0.95em; color: #666;">
+                30 REST endpoints for dishes, auth, favorites, restaurants, and more.
+            </p>
+        </div>
+        
+        <div class="links">
+            <a href="https://foodmatch-10.preview.emergentagent.com" class="link-btn">
+                🚀 Open SwipeBite App
+            </a>
+            <a href="/download-final.html" class="link-btn secondary-btn">
+                📦 Download Source Code
+            </a>
+        </div>
+        
+        <div class="footer">
+            <p><strong>Version:</strong> 1.0.0</p>
+            <p><strong>Bundle ID:</strong> com.swipebitefood.swipebite</p>
+            <p><strong>Status:</strong> Production Ready</p>
+            <p style="margin-top: 15px;">Built with Expo & FastAPI</p>
+        </div>
+    </div>
+</body>
+</html>
